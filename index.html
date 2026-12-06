@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#031524"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>デジタル水槽</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"></head>
+<body>
+<main id="tank" aria-label="デジタル水槽">
+  <canvas id="water" aria-label="水面をタップすると餌を落とせます"></canvas>
+  <div id="clock" class="overlay" data-position="right-top"><div id="time"></div><div id="date"></div><div id="weather" hidden></div></div>
+  <p id="warning" hidden role="status"></p>
+  <p id="feedback" role="status" aria-live="polite"></p>
+  <nav aria-label="水槽の操作">
+    <button id="feed" title="中央に餌を落とす">餌をあげる</button>
+    <button id="sound" aria-pressed="false">音 オフ</button>
+    <button id="settings">設定</button>
+  </nav>
+</main>
+<dialog id="panel"><form id="prefs">
+  <header><h1>水槽の設定</h1><button id="closePanel" type="button">閉じる</button></header>
+  <details open><summary>水槽と金魚</summary><div class="fields">
+    <label>背景<select name="background"><option value="Normal">ノーマル</option><option value="Japanese">和風</option><option value="Cyberpunk">サイバーパンク</option></select></label>
+    <label>背景の収め方<select name="fit"><option value="cover">画面いっぱい</option><option value="contain">全体を表示</option></select></label>
+    <label>金魚の種類<select name="fish"><option value="mechanical">メカ金魚</option><option value="classic">普通の金魚</option><option value="guests">乱入者オンリー</option></select></label>
+    <label>魚・乱入者の数<input name="count" type="number" min="1" max="10" step="1"></label>
+    <label>泳ぐ速さ<select name="speed"><option value="0.65">ゆったり</option><option value="1">標準</option><option value="1.4">速い</option></select></label>
+    <label class="toggle"><input name="guests" type="checkbox">通常モードで乱入者を表示</label>
+    <label class="toggle"><input name="bubbles" type="checkbox">泡を表示</label>
+  </div></details>
+  <details><summary>時計と日付</summary><div class="fields">
+    <label class="toggle"><input name="time" type="checkbox">時刻を表示</label>
+    <label class="toggle"><input name="date" type="checkbox">日付を表示</label>
+    <label>表示位置<select name="position" id="positions"></select></label>
+    <label>時刻の大きさ<input name="timeScale" type="range" min="1" max="10"></label>
+    <label>日付の大きさ<input name="dateScale" type="range" min="1" max="10"></label>
+    <label>上下の並び<select name="order"><option value="time">時刻が上</option><option value="date">日付が上</option></select></label>
+    <label>日付順<select name="dateOrder"><option value="ymd">年 / 月 / 日</option><option value="dmy">日 / 月 / 年</option><option value="mdy">月 / 日 / 年</option></select></label>
+    <label>時刻のフォント<select name="timeFont"><option value="sans-serif">ゴシック</option><option value="serif">明朝</option><option value="monospace">等幅</option></select></label>
+    <label>日付のフォント<select name="dateFont"><option value="sans-serif">ゴシック</option><option value="serif">明朝</option><option value="monospace">等幅</option></select></label>
+    <label>文字色<input name="color" type="color"></label>
+    <label>背景の透明度<input name="transparency" type="range" min="0" max="100"></label>
+    <label>縁の色<input name="outlineColor" type="color"></label>
+    <label>縁の太さ<select name="stroke"><option value="0">なし</option><option value="1">細い</option><option value="2">中</option><option value="3">太い</option></select></label>
+  </div></details>
+  <details><summary>地域と天気</summary><div class="fields">
+    <label>地域<select name="region"><option value="Tokyo">東京・千代田</option><option value="Osaka">大阪</option><option value="Sapporo">札幌</option><option value="Fukuoka">福岡</option><option value="Naha">那覇</option></select></label>
+    <label class="toggle"><input name="weather" type="checkbox">天気アイコンと気温を表示</label>
+    <label class="toggle"><input name="warnings" type="checkbox">気象警報・注意報を表示</label>
+    <p id="netStatus" role="status"></p>
+  </div></details>
+  <details><summary>フォトフレームと音</summary><div class="fields">
+    <label>写真を選ぶ<input id="photos" type="file" accept="image/*" multiple></label>
+    <label>写真の切り替え（秒）<input name="photoPeriod" type="number" min="5" max="600"></label>
+    <button id="clearPhotos" type="button">内蔵背景に戻す</button>
+    <label>ポンプ音量<input name="volume" type="range" min="0" max="100"></label>
+  </div></details>
+</form></dialog>
+<script src="app.js"></script>
+</body></html>
