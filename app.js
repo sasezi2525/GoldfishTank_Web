@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const tank=$('tank'), canvas=$('water'), ctx=canvas.getContext('2d'), form=$('prefs'), panel=$('panel');
 const asset=id=>globalThis.TANK_ASSETS?.[id] || 'assets/'+id+'.png';
-const defaults={background:'Normal',fit:'cover',fish:'mechanical',count:4,speed:1,guests:true,bubbles:true,time:true,date:true,position:'right-top',timeScale:3,dateScale:2,order:'time',dateOrder:'ymd',timeFont:'monospace',dateFont:'sans-serif',color:'#e3f9ff',transparency:78,outlineColor:'#00151f',stroke:1,region:'Tokyo',weather:false,warnings:false,photoPeriod:20,volume:18,audioOn:false};
+const defaults={background:'Normal',fit:'cover',fish:'mechanical',count:4,fishSize:100,fishAspect:100,speed:1,guests:true,bubbles:true,time:true,date:true,position:'right-top',timeScale:3,dateScale:2,order:'time',dateOrder:'ymd',timeFont:'monospace',dateFont:'sans-serif',color:'#e3f9ff',transparency:78,outlineColor:'#00151f',stroke:1,region:'Tokyo',weather:false,warnings:false,photoPeriod:20,volume:18,audioOn:false};
 for(const [y,yi] of [['top','上'],['middle','中段'],['bottom','下']])for(const [x,xi] of [['left','左'],['center','中央'],['right','右']])form.elements.position.add(new Option(yi+'・'+xi,x+'-'+y));
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -87,7 +87,10 @@ function render(){
  for(const f of fish){
   const im=sprites[f.sprite];
   if(!im.complete||!im.naturalWidth)continue;
-  const w=clamp(Math.min(width*.152,height*.245),35,138)*f.scale,h=w*im.naturalHeight/im.naturalWidth;
+  const size=clamp(Math.min(width*.152,height*.245),35,138)*f.scale;
+  const baseWidth=size*(f.guest?1:cfg.fishSize/100);
+  const w=baseWidth*(f.guest?1:cfg.fishAspect/100);
+  const h=baseWidth*im.naturalHeight/im.naturalWidth;
   ctx.save();ctx.translate(f.x*width,f.y*height+Math.sin(elapsed*1.5+f.phase)*1.6);ctx.scale(f.dir,1);
   const tail=Math.round(im.naturalWidth*.25), tw=w*tail/im.naturalWidth;
   const wag=f.guest&&f.sprite!=='SharkPixels'?0:Math.sin(elapsed*8+f.phase)*1.2;
@@ -129,9 +132,13 @@ function showClock(){
 }
 function resize(){
  const r=tank.getBoundingClientRect(), scale=Math.min(devicePixelRatio||1,2);
- width=Math.max(1,r.width);height=Math.max(1,r.height);
- canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
- ctx.setTransform(scale,0,0,scale,0,0);ctx.imageSmoothingEnabled=false;showClock();
+ const w=Math.max(1,r.width), h=Math.max(1,r.height);
+ const pixelsWide=Math.round(w*scale), pixelsHigh=Math.round(h*scale);
+ if(width===w && height===h && canvas.width===pixelsWide && canvas.height===pixelsHigh)return;
+ width=w;height=h;
+ canvas.width=pixelsWide;canvas.height=pixelsHigh;
+ ctx.setTransform(pixelsWide/width,0,0,pixelsHigh/height,0,0);
+ ctx.imageSmoothingEnabled=false;showClock();
 }
 function startSound(){
  if(!audio){
@@ -210,11 +217,16 @@ async function weatherUpdate(){
  if(id!==requestId)return;
  $('netStatus').textContent=status.filter(Boolean).join('。');showClock();
 }
+function showFishAdjustments(){
+ $('fishSizeValue').textContent=form.elements.fishSize.value+'%';
+ $('fishAspectValue').textContent=form.elements.fishAspect.value+'%';
+}
 function fill(){
  for(const [k,v] of Object.entries(cfg)){
   const el=form.elements[k];
   if(el.type==='checkbox')el.checked=v;else el.value=v;
  }
+ showFishAdjustments();
 }
 function clearPhotos(){
  for(const p of photos)URL.revokeObjectURL(p);
@@ -289,6 +301,12 @@ canvas.addEventListener('keydown',e=>{
 });
 $('closePanel').onclick=()=>panel.close();
 form.addEventListener('submit',e=>e.preventDefault());
+form.addEventListener('input',e=>{
+ if(e.target.name==='fishSize'||e.target.name==='fishAspect'){
+  cfg[e.target.name]=Number(e.target.value);
+  showFishAdjustments();
+ }
+});
 form.addEventListener('change',e=>{
  if(!e.target.name)return;
  change();
@@ -304,6 +322,8 @@ document.addEventListener('visibilitychange',()=>{
  else{if(cfg.audioOn)audio?.resume().catch(()=>{});weatherUpdate();}
 });
 window.addEventListener('resize',resize);
+window.visualViewport?.addEventListener('resize',resize);
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(tank);
 window.addEventListener('online',()=>{nextWeather=nextWarning=0;weatherUpdate();});
 if('serviceWorker'in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 fill();background();resize();resetFish();requestAnimationFrame(frame);

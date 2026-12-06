@@ -17,6 +17,8 @@
     <label>背景の収め方<select name="fit"><option value="cover">画面いっぱい</option><option value="contain">全体を表示</option></select></label>
     <label>金魚の種類<select name="fish"><option value="mechanical">メカ金魚</option><option value="classic">普通の金魚</option><option value="guests">乱入者オンリー</option></select></label>
     <label>魚・乱入者の数<input name="count" type="number" min="1" max="10" step="1"></label>
+    <label>金魚の大きさ <output id="fishSizeValue"></output><input name="fishSize" type="range" min="50" max="175" step="5"></label>
+    <label>金魚の横幅 <output id="fishAspectValue"></output><input name="fishAspect" type="range" min="60" max="140" step="5"></label>
     <label>泳ぐ速さ<select name="speed"><option value="0.65">ゆったり</option><option value="1">標準</option><option value="1.4">速い</option></select></label>
     <label class="toggle"><input name="guests" type="checkbox">通常モードで乱入者を表示</label>
     <label class="toggle"><input name="bubbles" type="checkbox">泡を表示</label>
