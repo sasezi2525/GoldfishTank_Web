@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const tank=$('tank'), canvas=$('water'), ctx=canvas.getContext('2d'), form=$('prefs'), panel=$('panel');
 const asset=id=>globalThis.TANK_ASSETS?.[id] || 'assets/'+id+'.png';
-const defaults={background:'Normal',fit:'cover',fish:'mechanical',count:4,speed:1,guests:true,bubbles:true,time:true,date:true,position:'right-top',timeScale:3,dateScale:2,order:'time',dateOrder:'ymd',timeFont:'monospace',dateFont:'sans-serif',color:'#e3f9ff',transparency:78,outlineColor:'#00151f',stroke:1,region:'Tokyo',weather:false,warnings:false,photoPeriod:20,volume:18};
+const defaults={background:'Normal',fit:'cover',fish:'mechanical',count:4,speed:1,guests:true,bubbles:true,time:true,date:true,position:'right-top',timeScale:3,dateScale:2,order:'time',dateOrder:'ymd',timeFont:'monospace',dateFont:'sans-serif',color:'#e3f9ff',transparency:78,outlineColor:'#00151f',stroke:1,region:'Tokyo',weather:false,warnings:false,photoPeriod:20,volume:18,audioOn:false};
 for(const [y,yi] of [['top','上'],['middle','中段'],['bottom','下']])for(const [x,xi] of [['left','左'],['center','中央'],['right','右']])form.elements.position.add(new Option(yi+'・'+xi,x+'-'+y));
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -21,7 +21,7 @@ const sprites=Object.fromEntries(Object.values(groups).flat().map(k=>{const im=n
 let width=1,height=1,elapsed=0,last=performance.now(),lastClock=0;
 let fish=[],food=[],bubbles=[],ripples=[],visitor=null,nextVisit=0;
 let photos=[],photoIndex=0,nextPhoto=0,feedbackTimer;
-let audio,pump,sound=false,weatherData=null,warningText='',requestId=0,nextWeather=0,nextWarning=0;
+let audio,pump,weatherData=null,warningText='',requestId=0,nextWeather=0,nextWarning=0;
 
 function resetFish(){
  const group=groups[cfg.fish];
@@ -142,9 +142,9 @@ function startSound(){
  }
  audio.resume().catch(()=>{});return true;
 }
-function volume(){if(pump)pump.gain.setTargetAtTime(sound?cfg.volume*.00040:0,audio.currentTime,.08);}
+function volume(){if(pump)pump.gain.setTargetAtTime(cfg.audioOn?cfg.volume*.00040:0,audio.currentTime,.08);}
 function splash(){
- if(!sound||!startSound())return;
+ if(!cfg.audioOn||!startSound())return;
  const osc=audio.createOscillator(), amp=audio.createGain(), t=audio.currentTime;
  osc.frequency.setValueAtTime(660,t);osc.frequency.exponentialRampToValueAtTime(130,t+.15);
  amp.gain.setValueAtTime(.09,t);amp.gain.exponentialRampToValueAtTime(.001,t+.19);
@@ -153,8 +153,7 @@ function splash(){
 function feed(x){
  for(let i=0;i<3;i++)food.push({x:clamp(x+rand(-.016,.016),.025,.975),y:.13,eaten:false});
  food=food.slice(-18);ripples.push({x,age:0});splash();
- $('feedback').textContent='餌を落としました';
- clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>{$('feedback').textContent='';},1200);
+ $('feedback').textContent='';
 }
 const regions={Tokyo:[35.69,139.75,'130000','1310100'],Osaka:[34.69,135.5,'270000','2710000'],Sapporo:[43.06,141.35,'016000','0110000'],Fukuoka:[33.59,130.4,'400000','4013000'],Naha:[26.21,127.68,'471000','4720100']};
 const alerts={2:'暴風雪警報',3:'大雨警報',4:'洪水警報',5:'暴風警報',6:'大雪警報',7:'波浪警報',8:'高潮警報',9:'土砂災害警報',10:'大雨注意報',12:'大雪注意報',13:'風雪注意報',14:'雷注意報',15:'強風注意報',16:'波浪注意報',17:'融雪注意報',18:'洪水注意報',19:'高潮注意報',20:'濃霧注意報',21:'乾燥注意報',22:'なだれ注意報',23:'低温注意報',24:'霜注意報',25:'着氷注意報',26:'着雪注意報',29:'土砂災害注意報',32:'暴風雪特別警報',33:'大雨特別警報',35:'暴風特別警報',36:'大雪特別警報',37:'波浪特別警報',38:'高潮特別警報',39:'土砂災害特別警報',43:'大雨危険警報',48:'高潮危険警報',49:'土砂災害危険警報'};
@@ -248,16 +247,53 @@ function frame(ms){
  }
  requestAnimationFrame(frame);
 }
-$('feed').onclick=()=>feed(.5);
-canvas.addEventListener('pointerup',e=>feed((e.clientX-canvas.getBoundingClientRect().left)/width));
-$('sound').onclick=()=>{
- if(!startSound())return;
- sound=!sound;$('sound').setAttribute('aria-pressed',String(sound));$('sound').textContent=sound?'音 オン':'音 オフ';volume();
-};
-$('settings').onclick=()=>{fill();panel.showModal();};
+// A tap feeds the fish. A sustained press opens settings, without dropping food.
+const HoldTime=650, MoveLimit=14;
+let gesture=null;
+function openSettings(){
+ if(panel.open)return;
+ $('feedback').textContent='';
+ fill();
+ panel.showModal();
+}
+function cancelGesture(){
+ if(gesture)clearTimeout(gesture.timer);
+ gesture=null;
+}
+canvas.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary || e.button!==0 || panel.open)return;
+ cancelGesture();
+ gesture={id:e.pointerId,x:e.clientX,y:e.clientY,held:false,timer:setTimeout(()=>{
+  if(!gesture)return;
+  gesture.held=true;
+  openSettings();
+ },HoldTime)};
+ canvas.setPointerCapture?.(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+ if(gesture?.id===e.pointerId && Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>MoveLimit)
+  cancelGesture();
+});
+canvas.addEventListener('pointerup',e=>{
+ if(gesture?.id!==e.pointerId)return;
+ const tapped=!gesture.held && !panel.open;
+ cancelGesture();
+ if(tapped)feed((e.clientX-canvas.getBoundingClientRect().left)/width);
+});
+canvas.addEventListener('pointercancel',cancelGesture);
+canvas.addEventListener('lostpointercapture',cancelGesture);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('keydown',e=>{
+ if(e.key==='Enter' || e.key==='m' || e.key==='M'){e.preventDefault();openSettings();}
+ else if(e.key===' '){e.preventDefault();feed(.5);}
+});
 $('closePanel').onclick=()=>panel.close();
 form.addEventListener('submit',e=>e.preventDefault());
-form.addEventListener('change',e=>{if(e.target.name)change();});
+form.addEventListener('change',e=>{
+ if(!e.target.name)return;
+ change();
+ if(e.target.name==='audioOn' && cfg.audioOn) {startSound();volume();}
+});
 $('photos').addEventListener('change',e=>{
  const list=[...e.target.files].filter(f=>f.type.startsWith('image/')).slice(0,30);
  clearPhotos();photos=list.map(f=>URL.createObjectURL(f));nextPhoto=elapsed+cfg.photoPeriod;background();
@@ -265,7 +301,7 @@ $('photos').addEventListener('change',e=>{
 $('clearPhotos').onclick=clearPhotos;
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)audio?.suspend().catch(()=>{});
- else{if(sound)audio?.resume().catch(()=>{});weatherUpdate();}
+ else{if(cfg.audioOn)audio?.resume().catch(()=>{});weatherUpdate();}
 });
 window.addEventListener('resize',resize);
 window.addEventListener('online',()=>{nextWeather=nextWarning=0;weatherUpdate();});
@@ -273,3 +309,11 @@ if('serviceWorker'in navigator && location.protocol!=='file:')navigator.serviceW
 fill();background();resize();resetFish();requestAnimationFrame(frame);
 setInterval(()=>{if(!document.hidden)weatherUpdate();},30000);
 weatherUpdate();
+
+try {
+ if(!localStorage.getItem('tank-web-gesture-seen')){
+  $('feedback').textContent='タップで餌やり · 長押しで設定';
+  feedbackTimer=setTimeout(()=>{$('feedback').textContent='';},3200);
+  localStorage.setItem('tank-web-gesture-seen','1');
+ }
+} catch {}

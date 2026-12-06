@@ -5,15 +5,10 @@
 <title>デジタル水槽</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"></head>
 <body>
 <main id="tank" aria-label="デジタル水槽">
-  <canvas id="water" aria-label="水面をタップすると餌を落とせます"></canvas>
+  <canvas id="water" tabindex="0" aria-label="水槽。短くタップで餌やり、長押しまたは Enter で設定"></canvas>
   <div id="clock" class="overlay" data-position="right-top"><div id="time"></div><div id="date"></div><div id="weather" hidden></div></div>
   <p id="warning" hidden role="status"></p>
   <p id="feedback" role="status" aria-live="polite"></p>
-  <nav aria-label="水槽の操作">
-    <button id="feed" title="中央に餌を落とす">餌をあげる</button>
-    <button id="sound" aria-pressed="false">音 オフ</button>
-    <button id="settings">設定</button>
-  </nav>
 </main>
 <dialog id="panel"><form id="prefs">
   <header><h1>水槽の設定</h1><button id="closePanel" type="button">閉じる</button></header>
@@ -51,6 +46,7 @@
     <label>写真を選ぶ<input id="photos" type="file" accept="image/*" multiple></label>
     <label>写真の切り替え（秒）<input name="photoPeriod" type="number" min="5" max="600"></label>
     <button id="clearPhotos" type="button">内蔵背景に戻す</button>
+    <label class="toggle"><input name="audioOn" type="checkbox">水槽の音を鳴らす</label>
     <label>ポンプ音量<input name="volume" type="range" min="0" max="100"></label>
   </div></details>
 </form></dialog>
